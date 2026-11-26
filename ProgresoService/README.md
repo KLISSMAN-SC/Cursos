@@ -25,7 +25,11 @@ npm ci
 npm run start:dev
 ```
 
-Configura `JWT_SECRET` igual al secreto HS256 de UsuarioService y ajusta
+El servicio verifica el access token RS256 consultando el JWKS público de
+UsuarioService. Los valores por defecto (`JWT_JWKS_URL`, `JWT_ISSUER` y
+`JWT_AUDIENCE`) coinciden con la configuración local actual; si cambias
+`AUTH_ISSUER` en UsuarioService, cambia `JWT_ISSUER` al mismo valor. En Docker,
+configura `JWT_JWKS_URL` con una dirección alcanzable desde esa red. Ajusta también
 `CATALOG_SERVICE_URL`, `MONGODB_URI` y `RABBITMQ_URL` en `.env`.
 
 ```powershell

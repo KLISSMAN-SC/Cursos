@@ -1,0 +1,128 @@
+<section class="learning-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span aria-hidden="true">✦</span> TU ESPACIO DE APRENDIZAJE</p>
+    <h1>Cada lección te acerca<br /><em>a lo que quieres lograr.</em></h1>
+    <p class="hero-description">
+      Retoma tus cursos donde los dejaste y celebra cada paso que completas.
+    </p>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="art-sun"></span>
+    <span class="art-book">a</span>
+    <span class="art-star star-one">✦</span>
+    <span class="art-star star-two">✧</span>
+    <span class="art-orbit"></span>
+  </div>
+</section>
+
+@if (!(session.account()?.roles.includes("ESTUDIANTE") ?? false)) {
+  <section class="panel access-state" aria-live="polite">
+    @if (session.status() === "loading") {
+      <span class="state-symbol" aria-hidden="true">◌</span>
+      <h2>Estamos comprobando tu sesión</h2>
+      <p>En un momento tendrás listo tu espacio de aprendizaje.</p>
+    } @else if (session.status() === "unavailable") {
+      <span class="state-symbol" aria-hidden="true">!</span>
+      <h2>No pudimos verificar tu sesión</h2>
+      <p>{{ session.error() || "Comprueba tu conexión e inténtalo de nuevo." }}</p>
+      <button class="secondary-button" type="button" (click)="session.restore()">
+        Reintentar
+      </button>
+    } @else if (session.account()) {
+      <span class="state-symbol" aria-hidden="true">◇</span>
+      <h2>Este espacio es para estudiantes</h2>
+      <p>La cuenta actual no tiene el rol de estudiante.</p>
+    } @else {
+      <span class="state-symbol" aria-hidden="true">✧</span>
+      <h2>Tu camino empieza aquí</h2>
+      <p>Inicia sesión con tu cuenta de estudiante para ver el avance de tus cursos.</p>
+      <a class="primary-button" routerLink="/usuarios/ingreso">Iniciar sesión <span aria-hidden="true">→</span></a>
+    }
+  </section>
+} @else {
+  <section class="overview" aria-label="Resumen de tu aprendizaje">
+    <article class="panel overview-card">
+      <span class="overview-icon leaf" aria-hidden="true">✦</span>
+      <div><small>CURSOS EN PROGRESO</small><strong>{{ courses().length }}</strong></div>
+    </article>
+    <article class="panel overview-card">
+      <span class="overview-icon book" aria-hidden="true">▤</span>
+      <div><small>LECCIONES COMPLETADAS</small><strong>{{ completedLessons }}</strong></div>
+    </article>
+    <article class="panel overview-card">
+      <span class="overview-icon flag" aria-hidden="true">⚑</span>
+      <div><small>CURSOS TERMINADOS</small><strong>{{ completedCourses }}</strong></div>
+    </article>
+  </section>
+
+  <div class="list-heading">
+    <div>
+      <p class="eyebrow">A TU RITMO</p>
+      <h2>Tus cursos</h2>
+    </div>
+    <button class="text-button refresh-button" type="button" (click)="load()" [disabled]="loading()">
+      <span aria-hidden="true">↻</span> Actualizar
+    </button>
+  </div>
+
+  @if (loading() && courses().length === 0) {
+    <section class="panel loading-state" role="status" aria-live="polite" aria-busy="true">
+      <span class="loading-orbit" aria-hidden="true"></span>
+      <p>Buscando tus cursos…</p>
+    </section>
+  }
+
+  @if (error()) {
+    <section class="panel error-state" role="alert">
+      <div><span aria-hidden="true">!</span><p>{{ error() }}</p></div>
+      <button class="secondary-button" type="button" (click)="load()" [disabled]="loading()">Intentar de nuevo</button>
+    </section>
+  }
+
+  @if (!loading() && !error() && courses().length === 0) {
+    <section class="panel empty-state">
+      <div class="empty-art" aria-hidden="true"><span>✧</span><i></i></div>
+      <p class="eyebrow">TODAVÍA NO HAY AVANCE</p>
+      <h3>Tu próximo aprendizaje te espera</h3>
+      <p>Cuando empieces una lección de un curso al que tienes acceso, podrás retomarla desde aquí.</p>
+    </section>
+  }
+
+  @if (courses().length > 0) {
+    <section class="course-grid" [attr.aria-busy]="loading()">
+      @for (course of courses(); track course.cursoId; let index = $index) {
+        <article class="panel course-card" [class.course-finished]="course.porcentaje === 100">
+          <div class="course-card-top">
+            <span class="course-index">{{ (index + 1).toString().padStart(2, "0") }}</span>
+            @if (course.porcentaje === 100) {
+              <span class="status-pill finished"><span aria-hidden="true">✓</span> Completado</span>
+            } @else {
+              <span class="status-pill"><span class="status-dot"></span> En curso</span>
+            }
+          </div>
+          <h3>{{ course.titulo || "Curso " + course.cursoId }}</h3>
+          <p class="lesson-caption">
+            @if (course.ultimaLeccionVistaId) {
+              Retoma: <strong>{{ lastLesson(course) }}</strong>
+            } @else {
+              Empieza con la primera lección cuando estés listo.
+            }
+          </p>
+          <div class="course-progress-label">
+            <span>Tu avance</span><strong>{{ course.porcentaje }}%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" [attr.aria-valuenow]="course.porcentaje" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Avance en ' + course.titulo">
+            <span [style.width.%]="course.porcentaje"></span>
+          </div>
+          <div class="course-card-bottom">
+            <small>{{ course.completadas }} de {{ course.total }} lecciones</small>
+            <a [routerLink]="['/aprendizaje/cursos', course.cursoId]">
+              {{ course.porcentaje === 100 ? "Repasar curso" : "Continuar" }}
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+      }
+    </section>
+  }
+}

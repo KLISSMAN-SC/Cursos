@@ -5,6 +5,20 @@ export const routes: Routes = [
   { path: "", pathMatch: "full", redirectTo: "comunidad/cursos/1" },
   { path: "comunidad/cursos/:cursoId", component: ReviewsPage },
   {
+    path: "aprendizaje/cursos/:cursoId",
+    loadComponent: () =>
+      import("./FrontProgreso/pages/avance-curso/course-progress-page.component").then(
+        (m) => m.CourseProgressPage,
+      ),
+  },
+  {
+    path: "aprendizaje",
+    loadComponent: () =>
+      import("./FrontProgreso/pages/mi-aprendizaje/my-learning-page.component").then(
+        (m) => m.MyLearningPage,
+      ),
+  },
+  {
     path: "comunidad/logros",
     loadComponent: () => import("./FrontComunidad/pages/logros/rewards-page.component").then((m) => m.RewardsPage),
   },

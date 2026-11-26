@@ -7,10 +7,17 @@ al integrarse; sus carpetas no se modificaron en este cambio.
 ## Identidad
 
 Todas las rutas `/api/progreso/**` reciben `Authorization: Bearer <JWT>`. El
-servicio valida firma HS256 con `JWT_SECRET`, expiración `exp` y opcionalmente
-emisor `iss` (`JWT_ISSUER`). El claim `sub` es el ID estable del usuario. Se
-aceptan `roles` o `rol`, aunque Progreso no toma el ID desde parámetros o cuerpos.
-La llamada a Catálogo reenvía el mismo bearer token.
+servicio valida tokens RS256 consultando el endpoint JWKS público de UsuarioService
+(`JWT_JWKS_URL`). También verifica `exp`, `iss` (`JWT_ISSUER`) y `aud`
+(`JWT_AUDIENCE`). Para la configuración actual, `iss` es
+`http://localhost:8081` y `aud` es `aulabreve-api`. El claim `sub` es el ID
+numérico del usuario como texto y `roles` es un arreglo. Progreso no toma el ID
+desde parámetros o cuerpos. La llamada a Catálogo reenvía el mismo bearer token.
+
+El servicio no necesita compartir `JWT_SECRET` ni recibir la clave privada. El
+endpoint JWKS entrega solo las claves públicas y Progreso las cachea durante diez
+minutos; si UsuarioService no está disponible en un primer intento de validación,
+la API responde `503` y el proceso sigue activo.
 
 ## Autorización y estructura del curso
 

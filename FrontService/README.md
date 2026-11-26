@@ -1,15 +1,16 @@
 # FrontService
 
-Una aplicación Angular compartida. El workspace está inicializado y FrontComunidad
-incluye consulta, publicación y edición de reseñas, historial de moderación y
-Mis logros con insignias/puntos. Las carpetas de los demás
-integrantes se conservan para sus propias áreas.
+Una aplicación Angular compartida. FrontComunidad incluye consulta, publicación y
+edición de reseñas, historial de moderación y Mis logros. FrontProgreso ofrece el
+resumen de cursos iniciados y el detalle del avance por módulo/lección.
 
 ## Arranque con Docker
 
 Usar el compose de ComunidadService con el perfil front, siguiendo
 [la guía completa](../ComunidadService/docs/COMUNIDAD_COMPLETA.md). Abrir http://localhost:4200.
-El proxy de Nginx conecta /api/comunidad/ con ComunidadService dentro de Docker.
+Nginx conecta `/api/comunidad/` con ComunidadService y `/api/progreso/` con el
+host Docker `progresoservice:3003` cuando ese servicio está conectado a la misma
+red.
 
 ## Desarrollo local
 
@@ -20,8 +21,9 @@ npm ci
 npm start
 ```
 
-El proxy de desarrollo conecta con http://127.0.0.1:8001. Mantener ComunidadService
-arrancado en ese puerto; si cambias el puerto, ajustar proxy.conf.json.
+El proxy de desarrollo conecta ComunidadService con `http://127.0.0.1:8001` y
+ProgresoService con `http://127.0.0.1:3003`. Mantén los backends disponibles y
+ajusta `proxy.conf.json` si cambias esos puertos.
 
 ```powershell
 npm test -- --watch=false
@@ -36,12 +38,12 @@ por defecto; el compose de pruebas elige local explícitamente.
 ## Reparto
 
 - src/app/FrontComunidad: API, tipos, resumen, tarjetas, reseñas, logros y moderación.
-- src/app/FrontUsuarios: reservada para el responsable de usuarios.
+- src/app/FrontUsuarios: sesión y cuenta de usuario.
 - src/app/FrontCatalogo: reservada para Catálogo.
 - src/app/FrontPagos: reservada para Pagos.
-- src/app/FrontProgreso: reservada para Progreso.
+- src/app/FrontProgreso: mi aprendizaje y avance por curso.
 - src/app/core/auth: identidad verificada por backend y almacenamiento de sesión.
-- src/app/core/http: interceptor que adjunta JWT solo a /api/comunidad/.
+- src/app/core/http: interceptor que adjunta el JWT compartido a las APIs que lo requieren.
 - src/app/app.routes.ts y app.config.ts: rutas y configuración globales compartidas.
 
 La sesión compartida actual acepta un JWT y consulta /api/v1/sesion antes de

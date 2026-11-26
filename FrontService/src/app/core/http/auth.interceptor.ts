@@ -9,7 +9,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const usuario = url.origin === api.origin &&
     (url.pathname === `${api.pathname}/me` || url.pathname === `${api.pathname}/me/password`);
   const comunidad = url.origin === window.location.origin && url.pathname.startsWith("/api/comunidad/api/v1/");
-  if ((!usuario && !comunidad) || request.headers.has("Authorization")) return next(request);
+  const progreso = url.origin === window.location.origin && url.pathname.startsWith("/api/progreso/");
+  if ((!usuario && !comunidad && !progreso) || request.headers.has("Authorization")) return next(request);
 
   const session = inject(Session);
   const token = session.accessToken();
@@ -18,7 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((error: HttpErrorResponse) => {
       // Comunidad aún tiene un contrato provisional. Su 401 no invalida la sesión global.
-      if (usuario && error.status === 401) session.invalidateToken(token);
+      if ((usuario || progreso) && error.status === 401) session.invalidateToken(token);
       return throwError(() => error);
     }),
   );

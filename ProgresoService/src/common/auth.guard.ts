@@ -2,11 +2,11 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  OnModuleInit,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createRemoteJWKSet, errors, jwtVerify } from 'jose';
 import type { Request } from 'express';
 
 export interface UsuarioAutenticado {
@@ -17,55 +17,69 @@ export interface UsuarioAutenticado {
 export type RequestAutenticada = Request & { usuario: UsuarioAutenticado };
 
 @Injectable()
-export class AuthGuard implements CanActivate, OnModuleInit {
-  constructor(private readonly config: ConfigService) {}
+export class AuthGuard implements CanActivate {
+  private readonly jwks: ReturnType<typeof createRemoteJWKSet>;
+  private readonly issuer: string;
+  private readonly audience: string;
 
-  onModuleInit(): void {
-    if (!this.config.get<string>('JWT_SECRET')) {
-      throw new Error('JWT_SECRET es obligatorio para iniciar ProgresoService.');
-    }
+  constructor(config: ConfigService) {
+    const jwksUrl = config.get<string>('JWT_JWKS_URL', 'http://localhost:8081/oauth2/jwks');
+    this.issuer = config.get<string>('JWT_ISSUER', 'http://localhost:8081');
+    this.audience = config.get<string>('JWT_AUDIENCE', 'aulabreve-api');
+    this.jwks = createRemoteJWKSet(new URL(jwksUrl), {
+      timeoutDuration: 5000,
+      cooldownDuration: 30_000,
+      cacheMaxAge: 600_000,
+    });
   }
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestAutenticada>();
     const token = request.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-    const secret = this.config.get<string>('JWT_SECRET');
-    if (!token || !secret) throw new UnauthorizedException('Se requiere una sesión válida.');
+    if (!token) throw new UnauthorizedException('Se requiere una sesión válida.');
 
-    const parts = token.split('.');
-    if (parts.length !== 3) throw new UnauthorizedException('Token inválido.');
     try {
-      const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-      const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
-      if (header.alg !== 'HS256' || typeof claims.sub !== 'string' || !claims.sub) {
-        throw new Error('Claims inválidos');
-      }
+      const { payload } = await jwtVerify(token, this.jwks, {
+        algorithms: ['RS256'],
+        issuer: this.issuer,
+        audience: this.audience,
+        requiredClaims: ['sub', 'exp'],
+        clockTolerance: 5,
+      });
 
-      const expected = createHmac('sha256', secret)
-        .update(`${parts[0]}.${parts[1]}`)
-        .digest();
-      const actual = Buffer.from(parts[2], 'base64url');
-      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-        throw new Error('Firma inválida');
+      if (
+        typeof payload.sub !== 'string' ||
+        !/^[0-9]+$/.test(payload.sub) ||
+        !Number.isSafeInteger(Number(payload.sub)) ||
+        Number(payload.sub) <= 0
+      ) {
+        throw new UnauthorizedException('El token no contiene un usuario válido.');
       }
-
-      const now = Math.floor(Date.now() / 1000);
-      if (typeof claims.exp !== 'number' || claims.exp <= now) throw new Error('Token expirado');
-      if (typeof claims.nbf === 'number' && claims.nbf > now) throw new Error('Token aún no válido');
-      const issuer = this.config.get<string>('JWT_ISSUER');
-      if (issuer && claims.iss !== issuer) throw new Error('Emisor inválido');
 
       request.usuario = {
-        id: claims.sub,
-        roles: Array.isArray(claims.roles)
-          ? claims.roles.filter((role: unknown): role is string => typeof role === 'string')
-          : typeof claims.rol === 'string'
-            ? [claims.rol]
-            : [],
+        id: payload.sub,
+        roles: Array.isArray(payload.roles)
+          ? payload.roles.filter((role): role is string => typeof role === 'string')
+          : [],
       };
       return true;
-    } catch {
-      throw new UnauthorizedException('Token inválido o expirado.');
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      if (error instanceof errors.JOSEError) {
+        if (
+          error.code === 'ERR_JOSE_GENERIC' ||
+          error.code === 'ERR_JWKS_INVALID' ||
+          error.code === 'ERR_JWKS_TIMEOUT'
+        ) {
+          throw new ServiceUnavailableException(
+            'No se pudieron consultar las claves públicas de UsuarioService.',
+          );
+        }
+        throw new UnauthorizedException('El token es inválido o expiró.');
+      }
+      throw new ServiceUnavailableException(
+        'No se pudo validar el token con UsuarioService.',
+      );
     }
   }
 }

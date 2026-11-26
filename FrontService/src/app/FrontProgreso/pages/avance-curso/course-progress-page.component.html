@@ -1,0 +1,124 @@
+<a class="back-link" routerLink="/aprendizaje"><span aria-hidden="true">←</span> Volver a mi aprendizaje</a>
+
+@if (!(session.account()?.roles.includes("ESTUDIANTE") ?? false)) {
+  <section class="panel access-state" aria-live="polite">
+    @if (session.status() === "loading") {
+      <span class="state-symbol" aria-hidden="true">◌</span>
+      <h1>Comprobando tu sesión</h1>
+      <p>En un momento podrás consultar tu avance.</p>
+    } @else if (session.status() === "unavailable") {
+      <span class="state-symbol" aria-hidden="true">!</span>
+      <h1>No pudimos verificar tu sesión</h1>
+      <p>{{ session.error() || "Comprueba tu conexión e inténtalo de nuevo." }}</p>
+      <button class="secondary-button" type="button" (click)="session.restore()">Reintentar</button>
+    } @else if (session.account()) {
+      <span class="state-symbol" aria-hidden="true">◇</span>
+      <h1>Este espacio es para estudiantes</h1>
+      <p>La cuenta actual no tiene el rol de estudiante.</p>
+    } @else {
+      <span class="state-symbol" aria-hidden="true">✧</span>
+      <h1>Inicia sesión para continuar</h1>
+      <p>Tu avance se guarda de forma personal para que retomes el curso cuando quieras.</p>
+      <a class="primary-button" routerLink="/usuarios/ingreso">Iniciar sesión <span aria-hidden="true">→</span></a>
+    }
+  </section>
+} @else if (loading() && !course()) {
+  <section class="panel loading-state" role="status" aria-live="polite" aria-busy="true">
+    <span class="loading-orbit" aria-hidden="true"></span>
+    <p>Preparando tu curso…</p>
+  </section>
+} @else if (error() && !course()) {
+  <section class="panel state-panel" role="alert">
+    <span class="state-symbol" aria-hidden="true">!</span>
+    <h1>No pudimos abrir este curso</h1>
+    <p>{{ error() }}</p>
+    <button class="secondary-button" type="button" (click)="loadCourse()" [disabled]="loading()">Intentar de nuevo</button>
+  </section>
+} @else if (course(); as data) {
+  <section class="course-hero">
+    <div class="course-hero-copy">
+      <p class="eyebrow">TU AVANCE · CURSO {{ data.cursoId }}</p>
+      <h1>{{ data.titulo }}</h1>
+      <p class="hero-description">
+        Un paso a la vez. Marca las lecciones que viste y completa cada una para guardar tu avance.
+      </p>
+    </div>
+    <div class="course-score" [attr.aria-label]="data.porcentaje + '% del curso completado'">
+      <div class="score-ring" [style.--progress]="data.porcentaje + '%'">
+        <div><strong>{{ data.porcentaje }}<small>%</small></strong><span>completado</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="course-summary" aria-label="Resumen del curso">
+    <div class="summary-main">
+      <div class="summary-title"><span class="eyebrow">TU RECORRIDO</span><strong>{{ data.completadas }} <small>de {{ data.total }} lecciones</small></strong></div>
+      <div class="summary-track" role="progressbar" [attr.aria-valuenow]="data.porcentaje" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Avance del curso ' + data.titulo">
+        <span [style.width.%]="data.porcentaje"></span>
+      </div>
+      <p>@if (data.ultimaLeccionVistaEn) { Última actividad: {{ data.ultimaLeccionVistaEn | date: "d MMM yyyy, h:mm a" }} } @else { Tu recorrido empieza con la primera lección. }</p>
+    </div>
+    <div class="summary-divider"></div>
+    <div class="summary-modules"><span class="summary-icon" aria-hidden="true">✦</span><div><strong>{{ completedModules }}<small>/{{ data.modulos.length }}</small></strong><span>módulos completos</span></div></div>
+  </section>
+
+  @if (actionMessage()) {
+    <div class="notice success" role="status"><span aria-hidden="true">✓</span>{{ actionMessage() }}</div>
+  }
+  @if (actionError()) {
+    <div class="notice failure" role="alert"><span aria-hidden="true">!</span>{{ actionError() }}</div>
+  }
+  @if (error() && course()) {
+    <div class="notice failure" role="alert"><span aria-hidden="true">!</span>{{ error() }} <button class="text-button" type="button" (click)="loadCourse()">Reintentar</button></div>
+  }
+
+  <div class="module-heading">
+    <div><p class="eyebrow">CONTENIDO DEL CURSO</p><h2>Tu ruta de aprendizaje</h2></div>
+    <button class="text-button" type="button" (click)="loadCourse()" [disabled]="loading()"><span aria-hidden="true">↻</span> Actualizar</button>
+  </div>
+
+  <section class="module-list" [attr.aria-busy]="loading()">
+    @for (module of data.modulos; track module.id; let first = $first) {
+      <details class="panel module-card" [open]="first || module.porcentaje < 100">
+        <summary class="module-summary">
+          <span class="module-number" [class.module-done]="module.porcentaje === 100">
+            @if (module.porcentaje === 100) { ✓ } @else { {{ (first ? 1 : $index + 1).toString().padStart(2, "0") }} }
+          </span>
+          <span class="module-name"><strong>{{ module.titulo }}</strong><small>{{ module.completadas }} de {{ module.total }} lecciones · {{ module.porcentaje }}%</small></span>
+          <span class="module-meter" aria-hidden="true"><i [style.width.%]="module.porcentaje"></i></span>
+          <span class="chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="lesson-list">
+          @for (lesson of module.lecciones; track lesson.id) {
+            <article class="lesson-row" [class.lesson-completed]="lesson.completada">
+              <span class="lesson-state" [class.is-complete]="lesson.completada" [class.is-viewed]="lesson.vista && !lesson.completada" aria-hidden="true">
+                @if (lesson.completada) { ✓ } @else if (lesson.vista) { ◷ } @else { {{ $index + 1 }} }
+              </span>
+              <div class="lesson-copy"><strong>{{ lesson.titulo }}</strong><small>
+                @if (lesson.completada) { Completada } @else if (lesson.vista) { Vista · pendiente de completar } @else { Aún no vista }
+              </small></div>
+              <div class="lesson-actions">
+                @if (!lesson.vista && !lesson.completada) {
+                  <button class="quiet-button" type="button" (click)="markViewed(lesson.id)" [disabled]="workingLessonId() !== null" [attr.aria-label]="'Marcar como vista: ' + lesson.titulo">
+                    {{ workingLessonId() === lesson.id ? "Guardando…" : "Marcar vista" }}
+                  </button>
+                }
+                @if (!lesson.completada) {
+                  <button class="complete-button" type="button" (click)="completeLesson(lesson.id)" [disabled]="workingLessonId() !== null">
+                    {{ workingLessonId() === lesson.id ? "Guardando…" : "Completar" }} <span aria-hidden="true">→</span>
+                  </button>
+                } @else {
+                  <span class="completed-label"><span aria-hidden="true">✓</span> Listo</span>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="empty-module">Este módulo no tiene lecciones publicadas.</p>
+          }
+        </div>
+      </details>
+    } @empty {
+      <section class="panel empty-course"><span aria-hidden="true">✧</span><h3>El contenido se está preparando</h3><p>Este curso todavía no tiene módulos disponibles.</p></section>
+    }
+  </section>
+}
