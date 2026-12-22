@@ -1,4 +1,19 @@
 {
+  "^/api/usuarios/(?:register|me(?:/password)?)(?:[?]|$)": {
+    "target": "http://127.0.0.1:8081",
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/usuarios/": "/api/v1/users/" }
+  },
+  "^/api/catalogo/(?:courses|categories|tags|admin)(?:/|[?]|$)": {
+    "target": "http://127.0.0.1:8082",
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/catalogo/": "/api/v1/" }
+  },
+  "^/api/pagos(?:/|[?]|$)": {
+    "target": "http://127.0.0.1:8002",
+    "changeOrigin": true,
+    "proxyTimeout": 15000
+  },
   "/api/comunidad/**": {
     "target": "http://127.0.0.1:8001",
     "secure": false,

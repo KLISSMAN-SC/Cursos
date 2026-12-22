@@ -1,4 +1,6 @@
 services:
+  frontservice:
+    networks: [default, identidad]
   comunidadservice:
     networks: [default, identidad]
     environment:

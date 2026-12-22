@@ -135,13 +135,40 @@ describe("Sesión compartida de UsuarioService", () => {
 
   it("adjunta JWT solo a APIs autorizadas y no a dominios externos", () => {
     connect();
-    const urls = [`${USUARIOS_API}/me`, `${USUARIOS_API}/me/password`, "/api/comunidad/api/v1/resenas", `${USUARIOS_API}/register`, "https://otro.example/recursos", "https://otro.example/api/comunidad/api/v1/resenas"];
-    urls.forEach(url => client.get(url).subscribe());
-    urls.forEach((url, index) => {
+    expect(USUARIOS_API).toBe("/api/usuarios");
+    const privadas = [
+      "/api/usuarios/me", "/api/usuarios/me/password", "/api/comunidad/api/v1/resenas",
+      "/api/progreso/mis-cursos", "/api/catalogo/admin/courses?page=0", "/api/pagos", "/api/pagos/42",
+    ];
+    const sinToken = [
+      "/api/usuarios/register", "/api/catalogo/courses", "/api/catalogo/categories",
+      "/api/catalogo/admin-extra", "/api/catalogo/internal", "/api/pagos-otro/42",
+      "https://otro.example/api/usuarios/me", "https://otro.example/api/comunidad/api/v1/resenas",
+      "https://otro.example/api/catalogo/admin/courses", "https://otro.example/api/pagos/42",
+    ];
+    for (const url of [...privadas, ...sinToken]) {
+      client.get(url).subscribe();
       const req = http.expectOne(url);
-      expect(req.request.headers.get("Authorization")).toBe(index < 3 ? `Bearer ${token}` : null);
+      expect(req.request.headers.get("Authorization")).toBe(privadas.includes(url) ? `Bearer ${token}` : null);
       req.flush({});
-    });
+    }
+  });
+
+  it("conserva una autorización explícita", () => {
+    connect();
+    client.get("/api/pagos", { headers: { Authorization: "Bearer original" } }).subscribe();
+    const req = http.expectOne("/api/pagos");
+    expect(req.request.headers.get("Authorization")).toBe("Bearer original");
+    req.flush({});
+  });
+
+  it("los errores de Catálogo y Pago no cierran la sesión de Usuario", () => {
+    connect();
+    for (const url of ["/api/catalogo/admin/courses", "/api/pagos/42"]) {
+      client.get(url).subscribe({ error: () => {} });
+      http.expectOne(url).flush({}, { status: 401, statusText: "Unauthorized" });
+      expect(session.status()).toBe("ready");
+    }
   });
 
   it("reenvía el access token de la sesión a las rutas privadas de Comunidad", () => {

@@ -5,12 +5,15 @@ import { Session, USUARIOS_API } from "../auth/session.service";
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const url = new URL(request.url, window.location.origin);
-  const api = new URL(USUARIOS_API);
-  const usuario = url.origin === api.origin &&
-    (url.pathname === `${api.pathname}/me` || url.pathname === `${api.pathname}/me/password`);
-  const comunidad = url.origin === window.location.origin && url.pathname.startsWith("/api/comunidad/api/v1/");
-  const progreso = url.origin === window.location.origin && url.pathname.startsWith("/api/progreso/");
-  if ((!usuario && !comunidad && !progreso) || request.headers.has("Authorization")) return next(request);
+  if (url.origin !== window.location.origin || request.headers.has("Authorization")) return next(request);
+
+  const path = url.pathname;
+  const usuario = path === `${USUARIOS_API}/me` || path === `${USUARIOS_API}/me/password`;
+  const comunidad = path.startsWith("/api/comunidad/api/v1/");
+  const progreso = path.startsWith("/api/progreso/");
+  const catalogoAdmin = path === "/api/catalogo/admin" || path.startsWith("/api/catalogo/admin/");
+  const pagos = path === "/api/pagos" || path.startsWith("/api/pagos/");
+  if (!(usuario || comunidad || progreso || catalogoAdmin || pagos)) return next(request);
 
   const session = inject(Session);
   const token = session.accessToken();
@@ -18,7 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Un fallo de validación de Comunidad no debe cerrar la sesión global.
+      // Un rechazo de Comunidad, Catálogo o Pago no invalida la sesión global.
       if ((usuario || progreso) && error.status === 401) session.invalidateToken(token);
       return throwError(() => error);
     }),

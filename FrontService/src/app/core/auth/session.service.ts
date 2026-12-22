@@ -6,7 +6,7 @@ import { take } from "rxjs";
 import { Rol, Usuario } from "../../FrontUsuarios/models/usuario";
 
 export type Account = Usuario;
-export const USUARIOS_API = "http://localhost:8081/api/v1/users";
+export const USUARIOS_API = "/api/usuarios";
 type SessionStatus = "guest" | "loading" | "ready" | "unavailable";
 
 @Injectable({ providedIn: "root" })
