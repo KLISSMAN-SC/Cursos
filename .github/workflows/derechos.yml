@@ -1,0 +1,32 @@
+name: Derechos de curso
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["catalogo-service/**", ".github/workflows/derechos.yml"]
+permissions:
+  contents: read
+jobs:
+  derechos:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5434:5432"]
+        env:
+          POSTGRES_DB: catalogo_db
+          POSTGRES_USER: catalogo_user
+          POSTGRES_PASSWORD: solo_ci_efimera
+        options: >-
+          --health-cmd "pg_isready -U catalogo_user -d catalogo_db"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B -Dtest=DerechosTest test
+        working-directory: catalogo-service
+        env:
+          CATALOGO_DB_PASSWORD: solo_ci_efimera

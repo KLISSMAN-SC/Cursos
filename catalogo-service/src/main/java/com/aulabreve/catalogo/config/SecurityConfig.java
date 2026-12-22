@@ -103,6 +103,12 @@ public class SecurityConfig {
                 ).permitAll()
 
 
+                // Solo el estudiante del JWT puede consultar sus cursos.
+                .requestMatchers(HttpMethod.GET, "/api/internal/progreso/cursos")
+                    .hasAuthority("ESTUDIANTE")
+                .requestMatchers(HttpMethod.POST, "/api/internal/progreso/autorizar")
+                    .hasAuthority("ESTUDIANTE")
+
                 // ADMINISTRACION DEL CATALOGO
 
                 .requestMatchers(

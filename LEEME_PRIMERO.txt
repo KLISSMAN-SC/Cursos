@@ -1,0 +1,14 @@
+Esta copia incluye el parche de Catalogo. Extraela en una carpeta nueva.
+Los proyectos de Docker aula2-usuario, aula2-catalogo y aula2-comunidad tienen volumenes y red propios. No importan cuentas anteriores.
+Deten en Docker Desktop los proyectos antiguos de Cursos que ocupen los puertos. No elimines contenedores ni volumenes.
+Abre la carpeta Cursos-main con VS Code. Revisa los dos scripts antes de desbloquearlos en PowerShell.
+Unblock-File -LiteralPath .\Cursos.ps1
+Unblock-File -LiteralPath .\usuario-service\scripts\02-generar-claves.ps1
+.\INICIAR.cmd
+
+Guarda los archivos .env y usuario-service/.secrets de esta nueva copia. No los subas a GitHub.
+Registro http://localhost:4200/usuarios/registro
+Ingreso http://localhost:4200/usuarios/ingreso
+ESTADO.cmd lista los servicios. DETENER.cmd detiene esta copia. PRUEBA_RABBITMQ.cmd ejecuta el ejercicio con el broker iniciado.
+Pago sigue pendiente. El acceso a lecciones de Progreso y su integracion de eventos con Comunidad siguen incompletos.
+Para las capturas y la prueba de derechos consulta GUIA_CURSOS.md.

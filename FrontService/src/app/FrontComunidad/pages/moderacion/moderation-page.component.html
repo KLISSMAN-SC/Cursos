@@ -18,8 +18,8 @@
         Reintentar sesión
       </button>
     }
-    @if (localSessions) {
-      <a routerLink="/desarrollo/sesion">Conectar sesión de prueba →</a>
+    @if (session.status() === "guest") {
+      <a routerLink="/usuarios/ingreso">Iniciar sesión →</a>
     }
   </section>
 } @else {

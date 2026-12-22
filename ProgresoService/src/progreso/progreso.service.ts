@@ -73,7 +73,7 @@ export class ProgresoService {
   }
 
   async listarCursos(usuarioId: string, token: string): Promise<Record<string, unknown>[]> {
-    const ids = await this.repository.listarCursos(usuarioId);
+    const ids = await this.catalogo.listarInscritos(token);
     const resumenes: Record<string, unknown>[] = [];
     for (const cursoId of ids) {
       try {
@@ -148,6 +148,7 @@ export class ProgresoService {
       usuarioId,
       cursoId: curso.cursoId,
       cursoTitulo: curso.titulo,
+      versionCurso: curso.versionCurso,
       moduloId: modulo.id,
       moduloTitulo: modulo.titulo,
       totalLecciones: modulo.lecciones.length,

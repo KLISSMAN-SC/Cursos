@@ -21,31 +21,12 @@ eventos de Progreso y pasos para exponer. Los contratos reales se encuentran en
 | Comprobar identidad | GET /api/v1/sesion | Sesión compartida de FrontService |
 | Estado y conexión | GET /health y GET /health/db | Documentación /docs |
 
-## Arranque desde cero con Docker
+## Arranque con Usuario y Angular
 
-Desde ComunidadService, copiar .env.example a .env solo si aún no tienes .env y
-cambiar COMUNIDAD_DB_PASSWORD. Docker no necesita PostgreSQL instalado en Windows.
-Para una demostración antes de integrar Catálogo, seguir el compose.demo.yaml de
-la guía completa. El compose normal exige configurar la verificación de derechos
-real para poder publicar/editar; no concede acceso automáticamente.
-
-```powershell
-docker compose build comunidadservice
-docker compose up -d comunidad-db
-docker compose run --rm comunidadservice python -m alembic upgrade head
-docker compose --profile herramientas run --rm --no-deps sesiones-prueba
-docker compose --profile front up -d --build
-```
-
-Abrir http://localhost:4200 y seguir la [guía de reseñas](docs/RESENAS.md) para
-cargar las sesiones de prueba. API y Swagger: http://localhost:8001/docs.
-Si ya tenías la base funcionando, conservar .env y el volumen; usar la misma guía
-para actualizar desde la rama feat/comunidad-resenas.
-
-La herramienta de laboratorio permite probar el alumno y el administrador con
-JWT firmados localmente. No reemplaza el inicio de sesión real de UsuarioService.
-La configuración del emisor y su clave pública está documentada en
-[el contrato de ComunidadService](../docs/contratos/ComunidadService.md).
+Sigue [la guía de integración y capturas](../GUIA_CURSOS.md). El inicio real usa
+JWKS de Usuario. Las sesiones de laboratorio descritas en los documentos antiguos
+requieren desactivar explícitamente JWKS en un entorno aislado sin datos reales.
+El frontend usa OIDC. El generador de tokens local solo sirve para pruebas de API.
 
 ## Ejecución Python opcional
 
@@ -85,6 +66,5 @@ La comprobación real de PostgreSQL debe realizarse levantando el compose.
 - tests: permisos, datos, errores, persistencia y migraciones.
 
 Implementados puntos/logros y consumo de eventos, con deduplicación por UUID y
-por hito. Pendiente de integración del equipo: identidad real de UsuarioService,
-endpoint de derechos de Catálogo y outbox/productor de ProgresoService. El doble
-de Catálogo y el publicador de laboratorio se usan solo en la demostración.
+por hito. Para consultar derechos reales de Catálogo usa compose.derechos.yaml
+junto a compose.auth.yaml según la guía. PagoService todavía no registra compras.

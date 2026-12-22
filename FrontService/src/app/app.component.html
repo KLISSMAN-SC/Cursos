@@ -9,7 +9,7 @@
       @if (session.hasRole("ESTUDIANTE")) {
         <a routerLinkActive="active" routerLink="/aprendizaje">Mi aprendizaje</a>
       }
-      <a routerLinkActive="active" routerLink="/comunidad/cursos/1">Comunidad</a>
+      <a routerLinkActive="active" [routerLink]="communityLink">Comunidad</a>
       @if (session.hasRole("ESTUDIANTE")) {
         <a routerLinkActive="active" routerLink="/comunidad/logros">Mis logros</a>
       }

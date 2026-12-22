@@ -2,6 +2,8 @@ package com.aulabreve.catalogo.service;
 
 import com.aulabreve.catalogo.dto.curso.CursoCreateRequest;
 import com.aulabreve.catalogo.dto.curso.CursoResponse;
+import com.aulabreve.catalogo.dto.curso.CursoUpdateRequest;
+import com.aulabreve.catalogo.dto.curso.PrecioUpdateRequest;
 
 import com.aulabreve.catalogo.entity.Categoria;
 import com.aulabreve.catalogo.entity.Curso;
@@ -168,6 +170,123 @@ public class CursoService {
         }
     }
 
+
+    public List<CursoResponse> listarTodos() {
+        return cursoVersionRepository.findUltimasVersiones().stream()
+            .map(this::respuestaVersion).toList();
+    }
+
+    public CursoResponse obtener(Integer id) {
+        return respuestaVersion(ultimaVersion(id));
+    }
+
+    public List<CursoResponse> listarVersiones(Integer id) {
+        if (!cursoRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso no encontrado");
+        }
+        return cursoVersionRepository.findByCurso_IdOrderByNumeroVersionDesc(id).stream()
+            .map(this::respuestaVersion).toList();
+    }
+
+    @Transactional
+    public CursoResponse actualizar(Integer id, CursoUpdateRequest request) {
+        Curso curso = bloquear(id);
+        CursoVersion version = ultimaVersion(id);
+        exigirBorrador(version);
+        if (request.categoriaId() != null) {
+            Categoria categoria = categoriaRepository.findById(request.categoriaId())
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Categoría no encontrada"));
+            if (!categoria.isActivo()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Categoría inactiva");
+            }
+            curso.setCategoria(categoria);
+        }
+        if (request.etiquetaIds() != null) {
+            Set<Etiqueta> nuevas = obtenerEtiquetas(request.etiquetaIds());
+            curso.getEtiquetas().clear();
+            curso.getEtiquetas().addAll(nuevas);
+        }
+        if (request.titulo() != null) {
+            if (request.titulo().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Título vacío");
+            }
+            // La URL del curso permanece estable al cambiar el título.
+            version.setTitulo(request.titulo().strip());
+        }
+        if (request.descripcion() != null) version.setDescripcion(request.descripcion());
+        if (request.nivel() != null) version.setNivel(request.nivel());
+        if (request.miniaturaUrl() != null) version.setMiniaturaUrl(request.miniaturaUrl());
+        cursoVersionRepository.flush();
+        return respuestaVersion(version);
+    }
+
+    @Transactional
+    public CursoResponse crearVersion(Integer id) {
+        Curso curso = bloquear(id);
+        if (cursoVersionRepository.existsByCurso_IdAndEstado(id, EstadoVersion.BORRADOR)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un borrador");
+        }
+        CursoVersion anterior = ultimaVersion(id);
+        PrecioCurso base = precioDe(anterior);
+        CursoVersion nueva = new CursoVersion();
+        nueva.setCurso(curso);
+        nueva.setNumeroVersion(anterior.getNumeroVersion() + 1);
+        nueva.setTitulo(anterior.getTitulo());
+        nueva.setDescripcion(anterior.getDescripcion());
+        nueva.setNivel(anterior.getNivel());
+        nueva.setMiniaturaUrl(anterior.getMiniaturaUrl());
+        nueva.setEstado(EstadoVersion.BORRADOR);
+        nueva = cursoVersionRepository.saveAndFlush(nueva);
+        PrecioCurso precio = new PrecioCurso();
+        precio.setCursoVersion(nueva);
+        precio.setMonto(base.getMonto());
+        precio.setMoneda(base.getMoneda());
+        return convertir(curso, nueva, precioCursoRepository.saveAndFlush(precio));
+    }
+
+    @Transactional
+    public CursoResponse actualizarPrecio(Integer id, Integer versionId, PrecioUpdateRequest request) {
+        Curso curso = bloquear(id);
+        CursoVersion version = cursoVersionRepository.findById(versionId)
+            .filter(v -> id.equals(v.getCurso().getId()))
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Versión no encontrada en este curso"));
+        exigirBorrador(version);
+        if (request.precio() == null || request.precio().signum() <= 0
+                || request.precio().scale() > 2
+                || request.precio().precision() - request.precio().scale() > 8) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Precio inválido");
+        }
+        PrecioCurso precio = precioDe(version);
+        precio.setMonto(request.precio());
+        return convertir(curso, version, precioCursoRepository.saveAndFlush(precio));
+    }
+
+    private Curso bloquear(Integer id) {
+        return cursoRepository.findByIdParaActualizar(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso no encontrado"));
+    }
+
+    private CursoVersion ultimaVersion(Integer id) {
+        return cursoVersionRepository.findFirstByCurso_IdOrderByNumeroVersionDesc(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No hay versiones"));
+    }
+
+    private void exigirBorrador(CursoVersion version) {
+        if (version.getEstado() != EstadoVersion.BORRADOR) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede editar un borrador");
+        }
+    }
+
+    private PrecioCurso precioDe(CursoVersion version) {
+        return precioCursoRepository.findByCursoVersion_Id(version.getId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Versión sin precio"));
+    }
+
+    private CursoResponse respuestaVersion(CursoVersion version) {
+        return convertir(version.getCurso(), version, precioDe(version));
+    }
 
     // VALIDAR Y RECUPERAR ETIQUETAS
 

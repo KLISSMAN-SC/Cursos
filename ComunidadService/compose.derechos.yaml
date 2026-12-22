@@ -1,0 +1,6 @@
+# Se usa junto con compose.yaml y compose.auth.yaml
+services:
+  comunidadservice:
+    environment:
+      COMUNIDAD_CATALOGO_BASE_URL: http://catalogo-service:8082
+      COMUNIDAD_CATALOGO_SERVICE_TOKEN: ${COMUNIDAD_CATALOGO_SERVICE_TOKEN:?Configura el secreto compartido con Catalogo}

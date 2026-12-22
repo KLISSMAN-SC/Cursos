@@ -58,6 +58,7 @@ def keys(tmp_path_factory):
 @pytest.fixture
 def api(settings, keys):
     private, public_path = keys
+    settings.jwt_jwks_url = ""  # Solo la fixture usa claves PEM.
     settings.jwt_public_key_file = str(public_path)
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",

@@ -21,6 +21,7 @@ export interface ModuloCatalogo {
 
 export interface CursoAutorizado {
   autorizado: true;
+  versionCurso?: number;
   cursoId: string;
   titulo: string;
   modulos: ModuloCatalogo[];
@@ -29,6 +30,28 @@ export interface CursoAutorizado {
 @Injectable()
 export class CatalogoClient {
   constructor(private readonly config: ConfigService) {}
+
+  async listarInscritos(token: string): Promise<string[]> {
+    const base = this.config.get<string>('CATALOG_SERVICE_URL', env.catalogUrl);
+    if (!base) throw new ServiceUnavailableException('Falta configurar Catálogo.');
+    try {
+      const res = await fetch(new URL('/api/internal/progreso/cursos', base), {
+        headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(5000),
+      });
+      if (res.status === 401 || res.status === 403) {
+        throw new ForbiddenException('Se requiere una sesión de estudiante.');
+      }
+      if (!res.ok) throw new Error();
+      const ids: unknown = await res.json();
+      if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string' && /^[1-9][0-9]*$/.test(id))) {
+        throw new Error();
+      }
+      return ids;
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      throw new ServiceUnavailableException('No se pudieron consultar las inscripciones.');
+    }
+  }
 
   async obtenerCursoAutorizado(
     usuarioId: string,
