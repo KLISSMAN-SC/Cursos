@@ -10,9 +10,10 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ProgressApi } from "../../../FrontProgreso/services/progress-api.service";
+import { CursoProgreso } from "../../../FrontProgreso/models/progreso";
 import { Subscription } from "rxjs";
 import { Session } from "../../../core/auth/session.service";
-import { environment } from "../../../../environments/environment";
 import { RatingSummary } from "../../components/rating-summary.component";
 import { ReviewCard } from "../../components/review-card.component";
 import { OwnReview, ReviewPage } from "../../models/review";
@@ -29,7 +30,6 @@ export class ReviewsPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);
   readonly session = inject(Session);
-  readonly localSessions = environment.localSessions;
   readonly courseId = signal(0);
   readonly courseTitle = signal("");
   readonly data = signal<ReviewPage | null>(null);
@@ -46,7 +46,36 @@ export class ReviewsPage implements OnInit, OnDestroy {
   comment = "";
   private loadRequest?: Subscription;
   private ownRequest?: Subscription;
+  private readonly progress = inject(ProgressApi);
+  readonly courses = signal<CursoProgreso[]>([]);
+  readonly fetching = signal(false);
+  readonly courseError = signal(false);
+  readonly retry = signal(0);
+  readonly picker = signal(false);
+  get selectedTitle(): string {
+    return this.courses().find(c => c.cursoId === String(this.courseId()))?.titulo
+      || this.courseTitle() || "Curso #" + this.courseId();
+  }
   constructor() {
+    effect((cleanup) => {
+      const student = this.session.account()?.roles.includes("ESTUDIANTE");
+      this.retry();
+      this.courses.set([]);
+      this.courseError.set(false);
+      this.fetching.set(!!student);
+      if (!student) return;
+      const sub = this.progress.listMine().subscribe({
+        next: rows => {
+          this.courses.set(rows);
+          this.fetching.set(false);
+        },
+        error: () => {
+          this.courseError.set(true);
+          this.fetching.set(false);
+        },
+      });
+      cleanup(() => sub.unsubscribe());
+    });
     effect(() => {
       const course = this.courseId();
       const account = this.session.account();
@@ -109,6 +138,7 @@ export class ReviewsPage implements OnInit, OnDestroy {
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe((params) => {
+        this.picker.set(!params.has("cursoId"));
         const text = params.get("cursoId") || "";
         const id = /^[1-9][0-9]*$/.test(text) ? Number(text) : 0;
         this.courseId.set(Number.isSafeInteger(id) ? id : 0);
@@ -128,6 +158,11 @@ export class ReviewsPage implements OnInit, OnDestroy {
   }
   load(offset = 0): void {
     this.loadRequest?.unsubscribe();
+    if (this.picker()) {
+      this.loading.set(false);
+      this.error.set("");
+      return;
+    }
     if (!this.courseId()) {
       this.error.set("Selecciona un curso válido para consultar sus reseñas.");
       this.loading.set(false);

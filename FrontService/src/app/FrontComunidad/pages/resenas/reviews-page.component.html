@@ -6,17 +6,52 @@
     </p>
     <h1>Tu experiencia también<br /><em>deja huella.</em></h1>
     <p class="hero-description">
-      Conoce otras perspectivas y comparte lo que este curso te dejó.
+      Elige un curso para leer opiniones y compartir tu experiencia.
     </p>
   </div>
+  @if (courseId()) {
   <div class="course-label">
     <span aria-hidden="true">↗</span>
     <div>
       <small>ESTÁS EN LA COMUNIDAD DE</small
-      ><strong>{{ courseTitle() || "Curso #" + courseId() }}</strong>
+      ><strong>{{ selectedTitle }}</strong>
     </div>
   </div>
+  }
 </section>
+@if (session.account()?.roles.includes("ESTUDIANTE") ?? false) {
+  <nav class="panel course-picker" aria-label="Reseñas por curso">
+    <strong>{{ picker() ? "Elige uno de tus cursos" : "Cambiar de curso" }}</strong>
+    @if (fetching()) {
+      <span role="status">Buscando tus cursos…</span>
+    } @else if (courseError()) {
+      <span role="alert">No pudimos consultar tus cursos.</span>
+      <button class="secondary-button" (click)="retry.set(retry() + 1)">Reintentar</button>
+    } @else {
+      @for (c of courses(); track c.cursoId) {
+        <a [routerLink]="['/comunidad/cursos', c.cursoId]" [queryParams]="{ titulo: c.titulo }"
+           [attr.aria-current]="c.cursoId === courseId().toString() ? 'page' : null">{{ c.titulo }}</a>
+      } @empty {
+        <span>No hay cursos inscritos en tu cuenta.</span>
+      }
+    }
+  </nav>
+} @else if (picker()) {
+  <section class="panel course-picker">
+    @if (session.status() === "loading") {
+      <span role="status">Comprobando tu sesión…</span>
+    } @else {
+      @if (!session.account()) {
+        <a routerLink="/usuarios/ingreso">Inicia sesión para ver tus cursos</a>
+      }
+      <label for="public-id">Consultar reseñas por número de curso</label>
+      <input #publicId id="public-id" type="number" min="1" step="1" required (input)="0" />
+      @if (publicId.validity.valid && publicId.valueAsNumber > 0) {
+        <a [routerLink]="['/comunidad/cursos', publicId.valueAsNumber]">Ver reseñas</a>
+      }
+    }
+  </section>
+}
 @if (notice()) {
   <div class="success-banner" role="status">
     <span aria-hidden="true">✓</span>{{ notice() }}
@@ -199,8 +234,8 @@
           <div>
             <strong>Todas las experiencias empiezan con una voz.</strong>
             <p>Inicia sesión para compartir la tuya.</p>
-            @if (localSessions) {
-              <a routerLink="/desarrollo/sesion">Conectar sesión de prueba →</a>
+            @if (session.status() === "guest") {
+              <a routerLink="/usuarios/ingreso">Iniciar sesión →</a>
             }
           </div>
         </div>

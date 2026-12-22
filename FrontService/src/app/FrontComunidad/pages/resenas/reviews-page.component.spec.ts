@@ -3,6 +3,7 @@ import { provideRouter } from "@angular/router";
 import { RouterTestingHarness } from "@angular/router/testing";
 import { signal } from "@angular/core";
 import { of, Subject, throwError } from "rxjs";
+import { ProgressApi } from "../../../FrontProgreso/services/progress-api.service";
 import { ReviewsPage } from "./reviews-page.component";
 import { CommunityApi } from "../../services/community-api.service";
 import { Review, ReviewPage } from "../../models/review";
@@ -55,8 +56,12 @@ describe("Reseñas de Comunidad", () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
+          { path: "comunidad/cursos", component: ReviewsPage },
           { path: "comunidad/cursos/:cursoId", component: ReviewsPage },
         ]),
+        { provide: ProgressApi, useValue: { listMine: () => of([
+          { cursoId: "1", titulo: "Gateway" }, { cursoId: "27", titulo: "RabbitMQ" }
+        ]) } },
         { provide: CommunityApi, useValue: api },
         { provide: Session, useValue: session },
       ],
@@ -71,6 +76,29 @@ describe("Reseñas de Comunidad", () => {
     harness.detectChanges();
     return { harness, component, root: harness.routeNativeElement! };
   }
+  it("abre Comunidad sin elegir el curso 1 por defecto", async () => {
+    session.account.set({ id: 7, nombre: "Usuario 7", email: "usuario7@example.invalid", activo: true, roles: ["ESTUDIANTE"], fechaCreacion: "2026-01-01T00:00:00Z" });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl("/comunidad/cursos", ReviewsPage);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelectorAll(".course-picker a").length).toBe(2);
+    expect(api.list).not.toHaveBeenCalled();
+    expect(api.mine).not.toHaveBeenCalled();
+  });
+  it("cambia al curso elegido y publica con su ID real", async () => {
+    session.account.set({ id: 7, nombre: "Usuario 7", email: "usuario7@example.invalid", activo: true, roles: ["ESTUDIANTE"], fechaCreacion: "2026-01-01T00:00:00Z" });
+    const { component, harness, root } = await open();
+    expect(root.querySelector('.course-picker a[href*="/27"]')).toBeTruthy();
+    component.comment = "Borrador anterior";
+    await harness.navigateByUrl("/comunidad/cursos/27", ReviewsPage);
+    harness.detectChanges();
+    expect(component.selectedTitle).toBe("RabbitMQ");
+    expect(component.comment).toBe("");
+    expect(api.mine).toHaveBeenLastCalledWith(27);
+    component.comment = "Nuevo curso";
+    component.publish();
+    expect(api.publish).toHaveBeenCalledWith({ curso_id: 27, calificacion: 5, comentario: "Nuevo curso" });
+  });
   it("un visitante lee reseñas sin controles de publicación ni moderación", async () => {
     const { root } = await open();
     expect(root.textContent).toContain("Experiencia 1");

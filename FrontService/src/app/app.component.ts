@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from "@angular/core";
-import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { Session } from "./core/auth/session.service";
 
 @Component({
@@ -10,6 +10,11 @@ import { Session } from "./core/auth/session.service";
 })
 export class App implements OnInit {
   readonly session = inject(Session);
+  private readonly router = inject(Router);
+  get communityLink(): string {
+    const match = /^\/aprendizaje\/cursos\/([1-9]\d*)(?:[?#]|$)/.exec(this.router.url);
+    return match ? "/comunidad/cursos/" + match[1] : "/comunidad/cursos";
+  }
   ngOnInit(): void {
     this.session.restore();
   }

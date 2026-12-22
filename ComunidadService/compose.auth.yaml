@@ -1,0 +1,11 @@
+services:
+  comunidadservice:
+    networks: [default, identidad]
+    environment:
+      COMUNIDAD_JWT_JWKS_URL: http://usuario-service:8081/oauth2/jwks
+      COMUNIDAD_JWT_ISSUER: http://localhost:8081
+      COMUNIDAD_JWT_AUDIENCE: aulabreve-api
+networks:
+  identidad:
+    name: aula2-identidad
+    external: true

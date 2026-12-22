@@ -12,6 +12,7 @@ export interface ContextoModulo {
   usuarioId: string;
   cursoId: string;
   cursoTitulo: string;
+  versionCurso?: number;
   moduloId: string;
   moduloTitulo: string;
   totalLecciones: number;
@@ -74,6 +75,7 @@ export class ProgresoRepository {
       usuarioId: contexto.usuarioId,
       cursoId: contexto.cursoId,
       cursoTitulo: contexto.cursoTitulo,
+      versionCurso: contexto.versionCurso,
       moduloId: contexto.moduloId,
       moduloTitulo: contexto.moduloTitulo,
       porcentaje: 100,
@@ -131,13 +133,13 @@ export class ProgresoRepository {
 
     let progresoModulo: ProgresoModuloDocument | null;
     try {
-      progresoModulo = await this.modulos.findOneAndUpdate(filtro, pipeline, {
+      progresoModulo = await this.modulos.findOneAndUpdate(filtro, pipeline, { updatePipeline: true,
         upsert: true,
         new: true,
       });
     } catch (error) {
       if (!this.esDuplicado(error)) throw error;
-      progresoModulo = await this.modulos.findOneAndUpdate(filtro, pipeline, { new: true });
+      progresoModulo = await this.modulos.findOneAndUpdate(filtro, pipeline, { updatePipeline: true, new: true });
     }
     if (!progresoModulo) throw new Error('No se pudo guardar el progreso de la lección.');
     return {

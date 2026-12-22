@@ -18,7 +18,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Comunidad aún tiene un contrato provisional. Su 401 no invalida la sesión global.
+      // Un fallo de validación de Comunidad no debe cerrar la sesión global.
       if ((usuario || progreso) && error.status === 401) session.invalidateToken(token);
       return throwError(() => error);
     }),

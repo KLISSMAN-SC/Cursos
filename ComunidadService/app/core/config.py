@@ -1,8 +1,11 @@
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import URL
+
+if TYPE_CHECKING:
+    from sqlalchemy import URL
 
 SERVICE_NAME = "ComunidadService"
 SERVICE_VERSION = "0.2.0"
@@ -24,8 +27,9 @@ class Settings(BaseSettings):
     db_password: SecretStr = SecretStr("")
     db_connect_timeout: int = Field(default=5, ge=1, le=30)
     jwt_public_key_file: str = "config/jwt/usuarios-public.pem"
-    jwt_issuer: str = "UsuarioService"
-    jwt_audience: str = "ComunidadService"
+    jwt_jwks_url: str = "http://localhost:8081/oauth2/jwks"
+    jwt_issuer: str = "http://localhost:8081"
+    jwt_audience: str = "aulabreve-api"
     cors_origins: list[str] = ["http://localhost:4200"]
     catalogo_base_url: str = ""
     catalogo_service_token: SecretStr = SecretStr("")
@@ -41,7 +45,9 @@ class Settings(BaseSettings):
     event_max_retries: int = Field(default=3, ge=0, le=10)
     event_retry_delay_ms: int = Field(default=10000, ge=100, le=300000)
 
-    def database_url(self) -> URL:
+    def database_url(self) -> "URL":
+        from sqlalchemy import URL
+
         # URL.create conserva correctamente contraseñas con @, /, # o espacios.
         return URL.create(
             "postgresql+psycopg",

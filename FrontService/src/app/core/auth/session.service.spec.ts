@@ -144,6 +144,17 @@ describe("Sesión compartida de UsuarioService", () => {
     });
   });
 
+  it("reenvía el access token de la sesión a las rutas privadas de Comunidad", () => {
+    connect();
+    for (const path of ["sesion", "mis-logros", "resenas/mia?curso_id=1", "admin/resenas"]) {
+      const url = "/api/comunidad/api/v1/" + path;
+      client.get(url).subscribe();
+      const req = http.expectOne(url);
+      expect(req.request.headers.get("Authorization")).toBe("Bearer " + token);
+      req.flush({});
+    }
+  });
+
   it("un 401 de Comunidad no invalida la identidad central durante la integración", () => {
     connect();
     client.get("/api/comunidad/api/v1/resenas").subscribe({ error: () => {} });

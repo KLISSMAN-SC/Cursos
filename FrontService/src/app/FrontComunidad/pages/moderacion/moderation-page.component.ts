@@ -4,7 +4,6 @@ import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Session } from "../../../core/auth/session.service";
-import { environment } from "../../../../environments/environment";
 import { ReviewCard } from "../../components/review-card.component";
 import { AdminReviewPage } from "../../models/review";
 import { CommunityApi } from "../../services/community-api.service";
@@ -18,7 +17,6 @@ import { communityError } from "../../services/community-error";
 })
 export class ModerationPage implements OnDestroy {
   readonly session = inject(Session);
-  readonly localSessions = environment.localSessions;
   private readonly api = inject(CommunityApi);
   readonly data = signal<AdminReviewPage | null>(null);
   readonly loading = signal(false);

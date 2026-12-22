@@ -53,6 +53,13 @@ jobs:
           COMUNIDAD_TEST_RABBITMQ_HOST: 127.0.0.1
           COMUNIDAD_TEST_RABBITMQ_USER: comunidad
           COMUNIDAD_TEST_RABBITMQ_PASSWORD: pruebas_ci_efimeras
+      - run: python -m scripts.verificar_integracion
+      - name: Verificar expiración de mensajes en RabbitMQ
+        run: python -m scripts.prueba_ttl
+        env:
+          COMUNIDAD_RABBITMQ_HOST: 127.0.0.1
+          COMUNIDAD_RABBITMQ_USER: comunidad
+          COMUNIDAD_RABBITMQ_PASSWORD: pruebas_ci_efimeras
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ChannelModel, ConfirmChannel, connect } from 'amqplib';
@@ -44,7 +45,29 @@ export class OutboxPublisher implements OnModuleInit, OnModuleDestroy {
       const queue = this.config.get<string>('RABBITMQ_PROGRESS_QUEUE', env.rabbitQueue);
       for (const progreso of pendientes) {
         if (!progreso.eventoModulo) continue;
-        const message = Buffer.from(JSON.stringify(progreso.eventoModulo));
+        const evento = progreso.eventoModulo;
+        // Conserva el mensaje original para progreso.hitos. El UUID de Comunidad
+        // se deriva del hito persistido para reconocer los reintentos.
+        if (evento.versionCurso) {
+          const destino = this.config.get<string>('COMUNIDAD_EVENT_QUEUE', 'comunidad.modulos');
+          await channel.checkQueue(destino);
+          const bytes = createHash('sha256').update(evento.eventId).digest().subarray(0, 16);
+          bytes[6] = (bytes[6] & 15) | 128;
+          bytes[8] = (bytes[8] & 63) | 128;
+          const hex = bytes.toString('hex');
+          const id = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+          const aviso = {
+            evento_id: id, tipo: 'ModuloCompletado', estudiante_id: Number(evento.usuarioId),
+            curso_id: Number(evento.cursoId), version_curso: evento.versionCurso,
+            modulo_id: Number(evento.moduloId), completado_en: evento.occurredAt,
+          };
+          await new Promise<void>((resolve, reject) => {
+            channel.sendToQueue(destino, Buffer.from(JSON.stringify(aviso)),
+              { persistent: true, contentType: 'application/json', messageId: id },
+              (error) => error ? reject(error) : resolve());
+          });
+        }
+        const message = Buffer.from(JSON.stringify(evento));
         await new Promise<void>((resolve, reject) => {
           channel.sendToQueue(
             queue,

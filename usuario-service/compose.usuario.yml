@@ -1,3 +1,4 @@
+name: aula2-usuario
 
 services:
 
@@ -22,6 +23,7 @@ services:
       retries: 30
 
   usuario-service:
+    networks: [default, identidad]
     build: .
 
     environment:
@@ -46,3 +48,7 @@ services:
 
 volumes:
   usuario_data:
+
+networks:
+  identidad:
+    name: aula2-identidad

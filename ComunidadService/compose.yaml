@@ -1,4 +1,4 @@
-name: cursos-comunidad
+name: aula2-comunidad
 
 services:
   comunidad-db:
@@ -17,13 +17,15 @@ services:
     restart: unless-stopped
 
   comunidadservice:
-    image: cursos-comunidadservice:local
+    image: aula2-comunidadservice:local
     build:
       context: .
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment: &comunidad-environment
       COMUNIDAD_JWT_PUBLIC_KEY_FILE: ${COMUNIDAD_JWT_PUBLIC_KEY_FILE:-config/jwt/usuarios-public.pem}
-      COMUNIDAD_JWT_ISSUER: ${COMUNIDAD_JWT_ISSUER:-UsuarioService}
-      COMUNIDAD_JWT_AUDIENCE: ${COMUNIDAD_JWT_AUDIENCE:-ComunidadService}
+      COMUNIDAD_JWT_JWKS_URL: ${COMUNIDAD_DOCKER_JWKS_URL-http://host.docker.internal:8081/oauth2/jwks}
+      COMUNIDAD_JWT_ISSUER: ${COMUNIDAD_JWT_ISSUER:-http://localhost:8081}
+      COMUNIDAD_JWT_AUDIENCE: ${COMUNIDAD_JWT_AUDIENCE:-aulabreve-api}
       COMUNIDAD_DB_HOST: comunidad-db
       COMUNIDAD_DB_PORT: "5432"
       COMUNIDAD_DB_NAME: ${COMUNIDAD_DB_NAME:-comunidad_db}
@@ -61,7 +63,7 @@ services:
 
   sesiones-prueba:
     profiles: ["herramientas"]
-    image: cursos-comunidadservice:local
+    image: aula2-comunidadservice:local
     pull_policy: never
     user: "0:0"
     env_file: .env
@@ -103,7 +105,7 @@ services:
 
   comunidad-worker:
     profiles: ["eventos"]
-    image: cursos-comunidadservice:local
+    image: aula2-comunidadservice:local
     build:
       context: .
     environment: *comunidad-environment
@@ -115,9 +117,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  prueba-ttl:
+    profiles: ["eventos"]
+    image: aula2-comunidadservice:local
+    build: .
+    environment: *comunidad-environment
+    command: ["python", "-m", "scripts.prueba_ttl"]
+    depends_on:
+      comunidad-rabbitmq:
+        condition: service_healthy
+    restart: "no"
+
   publicar-modulo:
     profiles: ["herramientas"]
-    image: cursos-comunidadservice:local
+    image: aula2-comunidadservice:local
     pull_policy: never
     environment: *comunidad-environment
     command: ["python", "-m", "scripts.publicar_modulo", "--repetir", "2"]
