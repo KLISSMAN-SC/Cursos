@@ -49,7 +49,12 @@ export class OutboxPublisher implements OnModuleInit, OnModuleDestroy {
           channel.sendToQueue(
             queue,
             message,
-            { persistent: true, contentType: 'application/json', messageId: progreso.eventoModulo?.eventId },
+            {
+              persistent: true,
+              contentType: 'application/json',
+              messageId: progreso.eventoModulo?.eventId,
+              expiration: String(this.config.get<number>('RABBITMQ_MESSAGE_TTL_MS', 60000)),
+            },
             (error) => (error ? reject(error) : resolve()),
           );
         });

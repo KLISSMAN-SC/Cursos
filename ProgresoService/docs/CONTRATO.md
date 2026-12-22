@@ -124,4 +124,7 @@ puede recibirlo otra vez; Comunidad debe deduplicar por `eventId`.
 La finalización, el porcentaje y el evento pendiente se guardan mediante una
 actualización atómica del documento de progreso del módulo. La publicación es al
 menos una vez. Variables RabbitMQ: `RABBITMQ_URL`,
-`RABBITMQ_PROGRESS_QUEUE` y `OUTBOX_POLL_MS`.
+`RABBITMQ_PROGRESS_QUEUE`, `RABBITMQ_MESSAGE_TTL_MS` y `OUTBOX_POLL_MS`.
+Cada mensaje publicado tiene una expiración de 60000 ms por defecto mientras
+permanece en la cola. Los mensajes ya entregados no están sujetos a ese TTL.
+El registro del outbox en MongoDB se conserva después de publicar.
