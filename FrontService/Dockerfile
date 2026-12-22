@@ -9,6 +9,7 @@ ARG APP_CONFIGURATION=production
 RUN npm run build -- --configuration=$APP_CONFIGURATION
 
 FROM nginx:stable-alpine
+RUN nginx -V 2>&1 | grep -q -- --with-http_auth_request_module
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/cursos-front/browser /usr/share/nginx/html
 EXPOSE 80

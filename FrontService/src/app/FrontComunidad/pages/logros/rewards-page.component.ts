@@ -3,7 +3,6 @@ import { Component, OnDestroy, effect, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Session } from "../../../core/auth/session.service";
-import { environment } from "../../../../environments/environment";
 import { RewardPage } from "../../models/reward";
 import { CommunityApi } from "../../services/community-api.service";
 import { communityError } from "../../services/community-error";
@@ -16,7 +15,6 @@ import { communityError } from "../../services/community-error";
 })
 export class RewardsPage implements OnDestroy {
   readonly session = inject(Session);
-  readonly localSessions = environment.localSessions;
   private readonly api = inject(CommunityApi);
   readonly data = signal<RewardPage | null>(null);
   readonly loading = signal(false);

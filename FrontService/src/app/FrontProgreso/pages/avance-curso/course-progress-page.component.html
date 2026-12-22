@@ -39,6 +39,8 @@
     <div class="course-hero-copy">
       <p class="eyebrow">TU AVANCE · CURSO {{ data.cursoId }}</p>
       <h1>{{ data.titulo }}</h1>
+      <a class="primary-button" [routerLink]="['/comunidad/cursos', data.cursoId]"
+         [queryParams]="{ titulo: data.titulo }">Escribir reseña <span aria-hidden="true">→</span></a>
       <p class="hero-description">
         Un paso a la vez. Marca las lecciones que viste y completa cada una para guardar tu avance.
       </p>

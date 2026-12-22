@@ -1,3 +1,6 @@
+**Integración de Usuario, Comunidad, Nginx y RabbitMQ** · [Arranque, pruebas y capturas](GUIA_CURSOS.md).
+Esta guía actualiza los pasos antiguos de sesión de laboratorio.
+
 # Cursos
 
 Repositorio del equipo: cinco servicios backend independientes y una aplicación
@@ -7,11 +10,9 @@ El repositorio contiene la estructura inicial y sus acuerdos propuestos.
 ComunidadService incluye FastAPI/PostgreSQL, reseñas, moderación auditada,
 validación de derechos, insignias/puntos y un consumidor RabbitMQ independiente.
 FrontService ya está inicializado con Angular y las pantallas de FrontComunidad.
-Los demás backends y áreas mantienen su estructura inicial. UsuarioService y
-Catálogo aún deben completar los contratos de integración; la prueba independiente
-usa JWT de laboratorio firmados localmente. Ver la
-[guía de continuación](ComunidadService/docs/COMUNIDAD_COMPLETA.md) para instalar,
-actualizar sin perder datos y demostrar los flujos.
+Usuario emite el JWT y Catálogo consulta los derechos que Comunidad exige para
+crear o editar reseñas. PagoService todavía no registra compras automáticamente.
+Consulta [la guía de integración](GUIA_CURSOS.md) para configurar los servicios.
 
 ## Distribución del trabajo
 

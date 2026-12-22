@@ -1,0 +1,34 @@
+services:
+  progreso-mongo:
+    image: mongo:7
+    volumes:
+      - progreso_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok || quit(1)"]
+      interval: 5s
+      timeout: 8s
+      retries: 30
+    restart: unless-stopped
+  progresoservice:
+    build: ../ProgresoService
+    networks: [default, identidad]
+    ports:
+      - "127.0.0.1:3003:3003"
+    environment:
+      PORT: "3003"
+      MONGODB_URI: mongodb://progreso-mongo:27017/progreso_db
+      JWT_JWKS_URL: http://usuario-service:8081/oauth2/jwks
+      JWT_ISSUER: http://localhost:8081
+      JWT_AUDIENCE: aulabreve-api
+      CATALOG_SERVICE_URL: http://catalogo-service:8082
+      RABBITMQ_URL: ${CURSOS_AMQP_URL:-}
+      RABBITMQ_PROGRESS_QUEUE: progreso.hitos
+      COMUNIDAD_EVENT_QUEUE: ${COMUNIDAD_EVENT_QUEUE:-comunidad.modulos}
+    depends_on:
+      progreso-mongo:
+        condition: service_healthy
+      comunidad-rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  progreso_mongo:

@@ -2,7 +2,8 @@ import { Routes } from "@angular/router";
 import { ReviewsPage } from "./FrontComunidad/pages/resenas/reviews-page.component";
 
 export const routes: Routes = [
-  { path: "", pathMatch: "full", redirectTo: "comunidad/cursos/1" },
+  { path: "", pathMatch: "full", redirectTo: "comunidad/cursos" },
+  { path: "comunidad/cursos", component: ReviewsPage },
   { path: "comunidad/cursos/:cursoId", component: ReviewsPage },
   {
     path: "aprendizaje/cursos/:cursoId",
@@ -48,5 +49,5 @@ export const routes: Routes = [
     ).then((m) => m.ProfilePage),
   },
   { path: "desarrollo/sesion", pathMatch: "full", redirectTo: "usuarios/ingreso" },
-  { path: "**", redirectTo: "comunidad/cursos/1" },
+  { path: "**", redirectTo: "comunidad/cursos" },
 ];

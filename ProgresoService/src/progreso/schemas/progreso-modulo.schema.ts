@@ -5,6 +5,7 @@ export interface EventoModuloCompletado {
   eventId: string;
   eventName: 'progreso.modulo.completado.v1';
   schemaVersion: 1;
+  versionCurso?: number;
   occurredAt: string;
   usuarioId: string;
   cursoId: string;

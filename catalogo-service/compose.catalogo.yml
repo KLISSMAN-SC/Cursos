@@ -1,3 +1,4 @@
+name: aula2-catalogo
 
 services:
   catalogo-db:
@@ -16,6 +17,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  catalogo-service:
+    build: .
+    profiles: ["api"]
+    networks: [default, derechos]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://catalogo-db:5432/${CATALOGO_DB_NAME:-catalogo_db}
+      CATALOGO_DB_USER: ${CATALOGO_DB_USER:-catalogo_user}
+      CATALOGO_DB_PASSWORD: ${CATALOGO_DB_PASSWORD:?Define CATALOGO_DB_PASSWORD}
+      COMUNIDAD_CATALOGO_SERVICE_TOKEN: ${COMUNIDAD_CATALOGO_SERVICE_TOKEN:-}
+      AUTH_JWK_SET_URI: http://usuario-service:8081/oauth2/jwks
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      catalogo-db:
+        condition: service_healthy
+
+networks:
+  derechos:
+    name: aula2-identidad
+    external: true
 
 volumes:
   catalogo_data:
